@@ -1,0 +1,6 @@
+{
+  "name": "Bolão PIX — Controle de Cotas",
+  "description": "Página simples e temporária para organizar um bolão com cópia rápida da chave PIX, baixa automática de cotas pagas e controle de participantes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

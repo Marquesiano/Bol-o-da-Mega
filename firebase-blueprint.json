@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "BolaoConfig": {
+      "title": "BolaoConfig",
+      "description": "Configuração da chave PIX, valor da cota, total de vagas e hash da senha do responsável.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "pixKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "pixKeyType": {
+          "type": "string",
+          "enum": ["cpf", "cnpj", "email", "telefone", "aleatoria"]
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "receiverCity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "quotaPrice": {
+          "type": "number"
+        },
+        "totalQuotas": {
+          "type": "number"
+        },
+        "adminPasswordHash": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "pixKey",
+        "pixKeyType",
+        "receiverName",
+        "receiverCity",
+        "whatsappNumber",
+        "quotaPrice",
+        "totalQuotas",
+        "updatedAt"
+      ]
+    },
+    "Quota": {
+      "title": "Quota",
+      "description": "Vaga individual com status disponível, em aprovação (pendente) ou aprovado (pago).",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["disponivel", "pendente", "pago"]
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["number", "status", "participantName", "updatedAt"]
+    },
+    "QuotaClaim": {
+      "title": "QuotaClaim",
+      "description": "Comprovante e detalhes enviados pelo participante.",
+      "type": "object",
+      "properties": {
+        "quotaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quotaNumber": {
+          "type": "number"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "receiptImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["quotaId", "quotaNumber", "participantName", "contact", "receiptImage", "createdAt"]
+    },
+    "BolaoGame": {
+      "title": "BolaoGame",
+      "description": "Bolão ou jogo da Mega Sena com quantidade de apostas, dezenas, cotas do bolão e números apostados.",
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dezenasCount": {
+          "type": "number"
+        },
+        "bolaoTotalCotas": {
+          "type": "number"
+        },
+        "estimatedPrize": {
+          "type": "number"
+        },
+        "bets": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["order", "title", "dezenasCount", "bolaoTotalCotas", "estimatedPrize", "bets", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/bolao/{bolaoId}": {
+      "schema": { "$ref": "#/entities/BolaoConfig" },
+      "description": "Configuração da chave PIX e senha."
+    },
+    "/quotas/{quotaId}": {
+      "schema": { "$ref": "#/entities/Quota" },
+      "description": "Lista dinâmica das vagas disponíveis/ocupadas."
+    },
+    "/quota_claims/{claimId}": {
+      "schema": { "$ref": "#/entities/QuotaClaim" },
+      "description": "Anexos e detalhes dos comprovantes."
+    },
+    "/bolao_games/{gameId}": {
+      "schema": { "$ref": "#/entities/BolaoGame" },
+      "description": "Jogos e números apostados em andamento do Super Bolão."
+    },
+    "/bolao/{bolaoId}/quotas/{quotaId}": {
+      "schema": { "$ref": "#/entities/Quota" },
+      "description": "Lista dinâmica das vagas de bolões adicionais (ex: Sortidos)."
+    },
+    "/bolao/{bolaoId}/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/QuotaClaim" },
+      "description": "Comprovantes e contatos de bolões adicionais."
+    },
+    "/bolao/{bolaoId}/games/{gameId}": {
+      "schema": { "$ref": "#/entities/BolaoGame" },
+      "description": "Jogos e números apostados de bolões adicionais."
+    }
+  }
+}

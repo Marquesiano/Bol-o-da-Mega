@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBolaoConfig(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'pixKey', 'pixKeyType',
+          'receiverName', 'receiverCity', 'whatsappNumber', 'quotaPrice',
+          'totalQuotas', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'pixKey', 'pixKeyType',
+          'receiverName', 'receiverCity', 'whatsappNumber', 'quotaPrice',
+          'totalQuotas', 'adminPasswordHash', 'isActive', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.pixKey is string && data.pixKey.size() <= 140
+        && data.pixKeyType in ['cpf', 'cnpj', 'email', 'telefone', 'aleatoria']
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 60
+        && data.receiverCity is string && data.receiverCity.size() >= 1 && data.receiverCity.size() <= 40
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 30
+        && data.quotaPrice is number && data.quotaPrice > 0 && data.quotaPrice <= 100000
+        && data.totalQuotas is int && data.totalQuotas >= 1 && data.totalQuotas <= 100
+        && (!('adminPasswordHash' in data) || (data.adminPasswordHash is string && data.adminPasswordHash.size() <= 128))
+        && (!('isActive' in data) || data.isActive is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuota(data) {
+      return data.keys().hasAll(['number', 'status', 'participantName', 'updatedAt'])
+        && data.keys().hasOnly(['number', 'status', 'participantName', 'updatedAt'])
+        && data.number is int && data.number >= 1 && data.number <= 100
+        && data.status in ['disponivel', 'pendente', 'pago']
+        && data.participantName is string && data.participantName.size() <= 60
+        && (data.status == 'disponivel' ? data.participantName.size() == 0 : data.participantName.size() >= 2)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuotaClaim(data) {
+      return data.keys().hasAll(['quotaId', 'quotaNumber', 'participantName', 'contact', 'receiptImage', 'createdAt'])
+        && data.keys().hasOnly(['quotaId', 'quotaNumber', 'participantName', 'contact', 'receiptImage', 'createdAt'])
+        && isValidId(data.quotaId) && data.quotaId.size() <= 16
+        && data.quotaNumber is int && data.quotaNumber >= 1 && data.quotaNumber <= 100
+        && data.participantName is string && data.participantName.size() >= 2 && data.participantName.size() <= 60
+        && data.contact is string && data.contact.size() <= 120
+        && data.receiptImage is string && data.receiptImage.size() <= 250000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBolaoGame(data) {
+      return data.keys().hasAll([
+          'order', 'title', 'dezenasCount', 'bolaoTotalCotas',
+          'estimatedPrize', 'bets', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'order', 'title', 'dezenasCount', 'bolaoTotalCotas',
+          'estimatedPrize', 'bets', 'updatedAt'
+        ])
+        && data.order is int && data.order >= 1 && data.order <= 50
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.dezenasCount is int && data.dezenasCount >= 6 && data.dezenasCount <= 20
+        && data.bolaoTotalCotas is int && data.bolaoTotalCotas >= 1 && data.bolaoTotalCotas <= 1000
+        && data.estimatedPrize is number && data.estimatedPrize > 0 && data.estimatedPrize <= 100000000000
+        && data.bets is list && data.bets.size() >= 1 && data.bets.size() <= 20
+        && data.bets[0] is string && data.bets[0].size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /bolao/{bolaoId} {
+      allow get: if isValidId(bolaoId) && bolaoId in ['main', 'sortidos', 'terceiro'];
+      allow list: if false;
+      allow create: if isValidId(bolaoId)
+        && bolaoId in ['main', 'sortidos', 'terceiro']
+        && isValidBolaoConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bolaoId)
+        && bolaoId in ['main', 'sortidos', 'terceiro']
+        && isValidBolaoConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'pixKey', 'pixKeyType',
+          'receiverName', 'receiverCity', 'whatsappNumber', 'quotaPrice',
+          'totalQuotas', 'adminPasswordHash', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /quotas/{quotaId} {
+        allow get: if isValidId(bolaoId) && bolaoId in ['sortidos', 'terceiro'] && isValidId(quotaId);
+        allow list: if resource.data.status in ['disponivel', 'pendente', 'pago'];
+        allow create: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(quotaId)
+          && isValidQuota(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(quotaId)
+          && isValidQuota(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().number == existing().number
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantName', 'updatedAt'])
+          && (
+            (existing().status == 'disponivel' && incoming().status == 'pendente') ||
+            (existing().status == 'pendente' && incoming().status == 'pago' && incoming().participantName == existing().participantName) ||
+            (existing().status in ['pendente', 'pago'] && incoming().status == 'disponivel')
+          );
+        allow delete: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(quotaId)
+          && existing().status == 'disponivel';
+      }
+
+      match /claims/{claimId} {
+        allow get: if isValidId(bolaoId) && bolaoId in ['sortidos', 'terceiro'] && isValidId(claimId);
+        allow list: if resource.data.quotaNumber >= 1 && resource.data.quotaNumber <= 100;
+        allow create: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(claimId)
+          && isValidQuotaClaim(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/bolao/$(bolaoId)/quotas/$(incoming().quotaId))
+          && get(/databases/$(database)/documents/bolao/$(bolaoId)/quotas/$(incoming().quotaId)).data.status == 'disponivel'
+          && getAfter(/databases/$(database)/documents/bolao/$(bolaoId)/quotas/$(incoming().quotaId)).data.status in ['pendente', 'pago']
+          && getAfter(/databases/$(database)/documents/bolao/$(bolaoId)/quotas/$(incoming().quotaId)).data.number == incoming().quotaNumber;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /games/{gameId} {
+        allow get: if isValidId(bolaoId) && bolaoId in ['sortidos', 'terceiro'] && isValidId(gameId);
+        allow list: if resource.data.order >= 1 && resource.data.order <= 50;
+        allow create: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(gameId)
+          && isValidBolaoGame(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(bolaoId)
+          && bolaoId in ['sortidos', 'terceiro']
+          && isValidId(gameId)
+          && isValidBolaoGame(incoming())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'order', 'title', 'dezenasCount', 'bolaoTotalCotas',
+            'estimatedPrize', 'bets', 'updatedAt'
+          ]);
+        allow delete: if isValidId(bolaoId) && bolaoId in ['sortidos', 'terceiro'] && isValidId(gameId);
+      }
+    }
+
+    match /quotas/{quotaId} {
+      allow get: if isValidId(quotaId);
+      allow list: if resource.data.status in ['disponivel', 'pendente', 'pago'];
+      allow create: if isValidId(quotaId)
+        && isValidQuota(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quotaId)
+        && isValidQuota(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().number == existing().number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'participantName', 'updatedAt'])
+        && (
+          (existing().status == 'disponivel' && incoming().status == 'pendente') ||
+          (existing().status == 'pendente' && incoming().status == 'pago' && incoming().participantName == existing().participantName) ||
+          (existing().status in ['pendente', 'pago'] && incoming().status == 'disponivel')
+        );
+      allow delete: if isValidId(quotaId) && existing().status == 'disponivel';
+    }
+
+    match /quota_claims/{claimId} {
+      allow get: if isValidId(claimId);
+      allow list: if resource.data.quotaNumber >= 1 && resource.data.quotaNumber <= 100;
+      allow create: if isValidId(claimId)
+        && isValidQuotaClaim(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/quotas/$(incoming().quotaId))
+        && get(/databases/$(database)/documents/quotas/$(incoming().quotaId)).data.status == 'disponivel'
+        && getAfter(/databases/$(database)/documents/quotas/$(incoming().quotaId)).data.status in ['pendente', 'pago']
+        && getAfter(/databases/$(database)/documents/quotas/$(incoming().quotaId)).data.number == incoming().quotaNumber;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /bolao_games/{gameId} {
+      allow get: if isValidId(gameId);
+      allow list: if resource.data.order >= 1 && resource.data.order <= 50;
+      allow create: if isValidId(gameId)
+        && isValidBolaoGame(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(gameId)
+        && isValidBolaoGame(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'order', 'title', 'dezenasCount', 'bolaoTotalCotas',
+          'estimatedPrize', 'bets', 'updatedAt'
+        ]);
+      allow delete: if isValidId(gameId);
+    }
+  }
+}
