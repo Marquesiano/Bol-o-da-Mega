@@ -196,23 +196,7 @@ export function ComprovantePanel({
     }
   };
 
-  const handleDownloadAll = async () => {
-    if (downloadingId) return;
-    setDownloadingId('all');
-    try {
-      for (let i = 0; i < docInfo.pages.length; i += 1) {
-        const page = docInfo.pages[i];
-        await downloadWatermarkedImage(page.url, page.downloadName);
-        if (i < docInfo.pages.length - 1) {
-          await new Promise((resolve) => window.setTimeout(resolve, 300));
-        }
-      }
-      setDownloadNotice("As 2 páginas foram baixadas com marca d'água.");
-      window.setTimeout(() => setDownloadNotice(null), 4500);
-    } finally {
-      setDownloadingId(null);
-    }
-  };
+
 
   const handleImageError = (id: string) => {
     setFailedImages((prev) => ({ ...prev, [id]: true }));
@@ -243,21 +227,7 @@ export function ComprovantePanel({
             </div>
 
             <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleDownloadAll}
-                disabled={downloadingId !== null}
-                className="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait whitespace-nowrap bg-[#14532D] hover:bg-[#166534] text-[#F7F4EE] border border-[#14532D] focus-visible:ring-2 focus-visible:ring-[#14532D] focus-visible:outline-none"
-              >
-                {downloadingId === 'all' ? (
-                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>
-                  {downloadingId === 'all' ? 'Preparando...' : 'Baixar as 2 páginas'}
-                </span>
-              </button>
+
               {downloadNotice && (
                 <p
                   role="status"
