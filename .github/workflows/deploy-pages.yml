@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Build site
-        run: bun run build -- --base=/Bol-o-da-Mega/
+        run: bun run build --base=/Bol-o-da-Mega/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
