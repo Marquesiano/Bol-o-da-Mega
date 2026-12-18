@@ -1,24 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { BetGroupId, SectionTabId, ThemeViewProps, VisualThemeId } from './types';
+import { BetGroupId, SectionTabId, ThemeViewProps } from './types';
 import { BET_GROUPS } from './data/betsGroups';
-import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { WelcomeNameModal } from './components/WelcomeNameModal';
-import { ClassicView } from './components/themes/ClassicView';
 import { EditorialView } from './components/themes/EditorialView';
-import { MinimalView } from './components/themes/MinimalView';
-import { EmeraldView } from './components/themes/EmeraldView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const NUMBERS_STORAGE_KEY = 'bolao_marked_numbers_v1';
-const THEME_STORAGE_KEY = 'bolao_visual_theme_v1';
-
-const THEME_SURFACE: Record<VisualThemeId, { bg: string; color: string }> = {
-  classico: { bg: '#142844', color: '#f3efe6' },
-  editorial: { bg: '#F7F4EE', color: '#1C1917' },
-  minimal: { bg: '#F4F6FA', color: '#0F172A' },
-  esmeralda: { bg: '#0B1612', color: '#F0ECE3' },
-};
+const EDITORIAL_SURFACE = { bg: '#F7F4EE', color: '#1C1917' };
 
 function loadSavedNumbers(): number[] {
   try {
@@ -44,28 +33,10 @@ function loadSavedNumbers(): number[] {
   }
 }
 
-function loadSavedTheme(): VisualThemeId {
-  try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    if (
-      raw === 'classico' ||
-      raw === 'editorial' ||
-      raw === 'minimal' ||
-      raw === 'esmeralda'
-    ) {
-      return raw;
-    }
-    return 'classico';
-  } catch {
-    return 'classico';
-  }
-}
-
 function TrackerApp() {
   const [activeGroupId, setActiveGroupId] = useState<BetGroupId>('grupo-1');
   const [activeTab, setActiveTab] = useState<SectionTabId>('apostas');
   const [markedNumbers, setMarkedNumbers] = useState<number[]>(loadSavedNumbers);
-  const [activeTheme, setActiveTheme] = useState<VisualThemeId>(loadSavedTheme);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(true);
   const [greeting, setGreeting] = useState<{
     name: string;
@@ -82,18 +53,11 @@ function TrackerApp() {
   }, [markedNumbers]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
-    } catch {
-      // Ignore storage errors
-    }
-    const surface = THEME_SURFACE[activeTheme];
-    document.documentElement.style.backgroundColor = surface.bg;
-    document.documentElement.style.color = surface.color;
-    document.body.style.backgroundColor = surface.bg;
-    document.body.style.color = surface.color;
-  }, [activeTheme]);
-
+    document.documentElement.style.backgroundColor = EDITORIAL_SURFACE.bg;
+    document.documentElement.style.color = EDITORIAL_SURFACE.color;
+    document.body.style.backgroundColor = EDITORIAL_SURFACE.bg;
+    document.body.style.color = EDITORIAL_SURFACE.color;
+  }, []);
 
   function handleToggleNumber(num: number) {
     setMarkedNumbers((prev) =>
@@ -145,10 +109,7 @@ function TrackerApp() {
 
   return (
     <>
-      {activeTheme === 'classico' && <ClassicView {...viewProps} />}
-      {activeTheme === 'editorial' && <EditorialView {...viewProps} />}
-      {activeTheme === 'minimal' && <MinimalView {...viewProps} />}
-      {activeTheme === 'esmeralda' && <EmeraldView {...viewProps} />}
+      <EditorialView {...viewProps} />
 
       {greeting && activeGroupId === greeting.groupId && (
         <div
@@ -178,11 +139,9 @@ function TrackerApp() {
         </div>
       )}
 
-      <ThemeSwitcher activeTheme={activeTheme} onSelectTheme={setActiveTheme} />
-
       <WelcomeNameModal
         isOpen={isWelcomeOpen}
-        theme={activeTheme}
+        theme="editorial"
         onClose={() => setIsWelcomeOpen(false)}
         onSelectParticipant={handleSelectParticipant}
       />
