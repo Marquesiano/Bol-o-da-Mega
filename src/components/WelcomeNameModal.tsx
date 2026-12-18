@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Minus, Search, X } from 'lucide-react';
-import { BetGroupId, VisualThemeId } from '../types';
+import { BetGroupId } from '../types';
 import { BET_GROUPS } from '../data/betsGroups';
 
 interface WelcomeNameModalProps {
   isOpen: boolean;
-  theme: VisualThemeId;
   onClose: () => void;
   onSelectParticipant: (name: string, groupId: BetGroupId) => void;
 }
@@ -52,86 +51,24 @@ function buildParticipantIndex(): IndexedParticipant[] {
 
 const ALL_PARTICIPANTS = buildParticipantIndex();
 
-const THEME_TOKENS: Record<
-  VisualThemeId,
-  {
-    backdrop: string;
-    card: string;
-    heading: string;
-    muted: string;
-    input: string;
-    accentText: string;
-    accentBtn: string;
-    secondaryBtn: string;
-    divider: string;
-    rowHover: string;
-    titleFont: string;
-  }
-> = {
-  classico: {
-    backdrop: 'bg-[#091426]/80 backdrop-blur-sm',
-    card: 'bg-[#f3efe6] text-[#142844] border-[#b8904a]/45 shadow-2xl',
-    heading: 'text-[#142844]',
-    muted: 'text-[#142844]/68',
-    input:
-      'bg-white text-[#142844] placeholder:text-[#142844]/40 border-[#142844]/18 focus:border-[#b8904a] focus:ring-2 focus:ring-[#b8904a]/25',
-    accentText: 'text-[#9e7834]',
-    accentBtn: 'bg-[#142844] text-[#f3efe6] hover:bg-[#1c3558]',
-    secondaryBtn:
-      'text-[#142844]/65 hover:text-[#142844] hover:bg-[#142844]/[0.06]',
-    divider: 'divide-[#142844]/10 border-[#142844]/12',
-    rowHover: 'hover:bg-[#b8904a]/14',
-    titleFont: 'font-bold',
-  },
-  editorial: {
-    backdrop: 'bg-[#1C1917]/60 backdrop-blur-sm',
-    card: 'bg-[#F7F4EE] text-[#1C1917] border-[#1C1917]/18 shadow-2xl',
-    heading: 'text-[#1C1917]',
-    muted: 'text-[#1C1917]/65',
-    input:
-      'bg-white text-[#1C1917] placeholder:text-[#1C1917]/40 border-[#1C1917]/18 focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/18',
-    accentText: 'text-[#14532D]',
-    accentBtn: 'bg-[#14532D] text-[#F7F4EE] hover:bg-[#166534]',
-    secondaryBtn:
-      'text-[#1C1917]/60 hover:text-[#1C1917] hover:bg-[#1C1917]/[0.06]',
-    divider: 'divide-[#1C1917]/10 border-[#1C1917]/12',
-    rowHover: 'hover:bg-[#EFECE4]',
-    titleFont: 'font-display font-semibold',
-  },
-  minimal: {
-    backdrop: 'bg-slate-900/50 backdrop-blur-sm',
-    card: 'bg-white text-slate-900 border-slate-200 shadow-2xl',
-    heading: 'text-slate-900',
-    muted: 'text-slate-500',
-    input:
-      'bg-slate-50 text-slate-900 placeholder:text-slate-400 border-slate-200 focus:bg-white focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15',
-    accentText: 'text-[#1D4ED8]',
-    accentBtn: 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]',
-    secondaryBtn: 'text-slate-500 hover:text-slate-900 hover:bg-slate-100',
-    divider: 'divide-slate-100 border-slate-200',
-    rowHover: 'hover:bg-blue-50/70',
-    titleFont: 'font-bold',
-  },
-  esmeralda: {
-    backdrop: 'bg-[#050B09]/82 backdrop-blur-sm',
-    card: 'bg-[#12231D] text-[#F0ECE3] border-[#C9A96E]/35 shadow-2xl',
-    heading: 'text-[#F0ECE3]',
-    muted: 'text-[#F0ECE3]/65',
-    input:
-      'bg-[#0B1612] text-[#F0ECE3] placeholder:text-[#F0ECE3]/38 border-[#C9A96E]/25 focus:border-[#C9A96E] focus:ring-2 focus:ring-[#C9A96E]/20',
-    accentText: 'text-[#C9A96E]',
-    accentBtn: 'bg-[#C9A96E] text-[#0B1612] hover:bg-[#b89659]',
-    secondaryBtn:
-      'text-[#F0ECE3]/60 hover:text-[#F0ECE3] hover:bg-white/[0.06]',
-    divider: 'divide-[#F0ECE3]/10 border-[#F0ECE3]/12',
-    rowHover: 'hover:bg-[#C9A96E]/12',
-    titleFont: 'font-display font-semibold',
-  },
+const EDITORIAL_TOKENS = {
+  backdrop: 'bg-[#1C1917]/60 backdrop-blur-sm',
+  card: 'bg-[#F7F4EE] text-[#1C1917] border-[#1C1917]/18 shadow-2xl',
+  heading: 'text-[#1C1917]',
+  muted: 'text-[#1C1917]/65',
+  input:
+    'bg-white text-[#1C1917] placeholder:text-[#1C1917]/40 border-[#1C1917]/18 focus:border-[#14532D] focus:ring-2 focus:ring-[#14532D]/18',
+  accentText: 'text-[#14532D]',
+  accentBtn: 'bg-[#14532D] text-[#F7F4EE] hover:bg-[#166534]',
+  secondaryBtn:
+    'text-[#1C1917]/60 hover:text-[#1C1917] hover:bg-[#1C1917]/[0.06]',
+  divider: 'divide-[#1C1917]/10 border-[#1C1917]/12',
+  rowHover: 'hover:bg-[#EFECE4]',
+  titleFont: 'font-display font-semibold',
 };
 
 export function WelcomeNameModal({
   isOpen,
-  theme,
   onClose,
   onSelectParticipant,
 }: WelcomeNameModalProps) {
@@ -208,7 +145,7 @@ export function WelcomeNameModal({
 
   if (!isOpen) return null;
 
-  const tokens = THEME_TOKENS[theme];
+  const tokens = EDITORIAL_TOKENS;
 
   function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (suggestions.length === 0) return;

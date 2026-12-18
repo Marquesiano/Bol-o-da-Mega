@@ -2,8 +2,6 @@ export type BetGroupId = 'grupo-1' | 'grupo-2';
 
 export type SectionTabId = 'apostas' | 'comprovante';
 
-export type VisualThemeId = 'classico' | 'editorial' | 'minimal' | 'esmeralda';
-
 export interface BetLine {
   id: string;
   label: string;

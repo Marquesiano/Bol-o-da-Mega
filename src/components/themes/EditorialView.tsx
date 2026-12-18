@@ -70,9 +70,8 @@ export function EditorialView({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 pt-6 sm:pt-7 pb-24 space-y-8 sm:space-y-10">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 pt-6 sm:pt-7 pb-14 space-y-8 sm:space-y-10">
         <SectionTabs
-          theme="editorial"
           activeTab={activeTab}
           onSelectTab={onSelectTab}
           onOpenWelcome={onOpenWelcome}
@@ -80,7 +79,6 @@ export function EditorialView({
 
         {activeTab === 'comprovante' ? (
           <ComprovantePanel
-            theme="editorial"
             group={activeGroup}
             onBackToBets={() => onSelectTab('apostas')}
           />

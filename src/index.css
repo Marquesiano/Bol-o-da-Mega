@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --navy-60: #142844;
-  --cream-30: #f3efe6;
-  --gold-10: #b8904a;
+  --paper-bg: #F7F4EE;
+  --ink: #1C1917;
+  --forest: #14532D;
 }
 
 @layer base {
